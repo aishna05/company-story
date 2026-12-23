@@ -1,134 +1,118 @@
 # FileSure Company Story
 
-A synthetic financial-intelligence experience that turns MCA-style company
-filings into an understandable, source-linked company story. This take-home
-project uses fictional records for Aarohan Technologies Private Limited; it is
-not affiliated with, endorsed by, or connected to the Ministry of Corporate
-Affairs or the fictional company.
+A mobile-first financial-intelligence experience that turns filing records into
+a source-linked company story. The bundled example is **Tarangini Packaging
+Private Limited**, a fictional company with synthetic records; it is not an
+actual MCA submission or a verified company profile.
 
 ## Deployment
 
-**Production URL:** Pending the first Vercel deployment. Replace this line with
-the public `*.vercel.app` URL after deployment.
+**Deployment URL:** Pending manual Vercel deployment.
 
-The project is a static Vite application and does not require authentication,
-server functions, environment variables, or a backend. Deploy it from the
-public GitHub repository using the Vercel Vite preset, `npm run build` as the
-build command, and `dist` as the output directory.
+This is a static Vite application. It needs no backend, authentication, secrets,
+or environment variables. Deploy the public GitHub repository with Vercel's
+Vite preset, `npm run build` as the build command, and `dist` as the output
+directory. The default filing JSON is fetched using Vite's base URL.
 
 ## Features
 
-- Company identity, CIN, incorporation date, registered office, and status.
-- Revenue and net-profit trends across FY 2020-21 to FY 2024-25.
-- A chronological timeline of financial results, annual filings, director
-  changes, and share-capital events.
-- Deterministic data-quality findings with evidence, treatment, and raw source
-  records.
-- Searchable filing register with financial-year and form filters.
-- Download of the complete original synthetic filing JSON, including duplicate,
-  incomplete, and revised records.
-- Responsive layouts, loading/error states, and empty search results.
+- Editorial company overview that distinguishes supplied data from unavailable
+  profile details.
+- INR-normalized revenue and profit trends, including negative profit and
+  visible missing-year gaps.
+- Chronological, source-linked story of annual results, director changes,
+  share allotments, loans, and annual returns.
+- Deterministic data-quality findings with evidence and explicit treatment.
+- Searchable filing register with financial-year and form filters; duplicate
+  identifiers are grouped and counted once while every original row remains
+  inspectable.
+- Browser-only JSON upload (10 MiB limit) and download of the complete active
+  dataset.
+- Empty, invalid-input, and load-error states; large result lists are limited
+  progressively for usability.
 
-## Technology stack
+## Technology
 
-- React 19, TypeScript, and Vite
+- React, TypeScript, and Vite
 - Tailwind CSS
-- Recharts
-- Lucide React
+- Recharts and Lucide React
 - Zod runtime validation
 - Node's built-in test runner
 
 ## Data architecture
 
-The JSON files in `public/data/` are the source of truth:
+`public/data/filings.json` is the bundled source of truth: 19 original rows
+with 18 unique filing identifiers. The source rows are not rewritten during
+validation or analysis.
 
-- `company-filings.json` contains company metadata and 22 synthetic filing
-  records.
-- `anomaly-manifest.json` documents the ten deliberately planted data-quality
-  cases and their expected handling.
-
-At runtime, `src/data/loadDataset.ts` fetches both files and validates their
-shapes and cross-record references with the schemas in `src/data/schema.ts`.
-The original parsed JSON is retained separately from the validated records.
-`src/domain/buildCompanyStory.ts` composes the data layer:
-
-1. `normalizeFinancials.ts` creates a consistent, source-linked representation
-   of financial statements without converting missing values to zero.
-2. `calculations.ts` derives annual metrics using the explicitly configured
-   comparison filing for each financial year.
-3. `anomalyDetection.ts` applies deterministic rules and keeps source filing
-   references with each issue.
-4. `buildCompanyTimeline.ts` derives dated events and plain-English annual
-   performance summaries from the validated records.
-5. React components render the resulting typed company story; calculations
-   and anomaly rules do not live in the components.
+1. `src/data/filingsSchema.ts` validates the JSON envelope with Zod while
+   allowing individual records to remain inspectable when fields are missing
+   or malformed.
+2. `src/domain/filingsTypes.ts` separates the raw dataset, parsed filing rows,
+   derived annual summaries, story events, and quality issues.
+3. `src/domain/analyzeFilings.ts` normalizes supported units to whole INR,
+   selects annual comparison records, computes safe year-over-year changes,
+   builds the timeline, and applies deterministic review rules.
+4. React components render the analysis and expose the underlying source
+   records. Upload and download run locally in the browser.
 
 ## Financial calculation methodology
 
-All source financial amounts are absolute Indian rupees (`INR`, unit: rupee).
-The interface formats values into lakh or crore for readability.
+The original JSON keeps the source value and its unit (`rupees`, `lakhs`, or
+`crores`). The analysis layer converts values to whole INR using:
 
-- Annual revenue, net profit, total assets, and total liabilities come from the
-  configured AOC-4 comparison source for that financial year.
-- Revenue growth is `(current revenue - previous revenue) / previous revenue ×
-  100`. It is unavailable when either value is missing or the prior revenue is
-  zero.
-- Profit change uses the same formula only when the previous year's profit is
-  positive. This avoids misleading percentages after a loss or from a zero
-  baseline.
-- Profit margin is `net profit / revenue × 100` when revenue is available and
-  non-zero. Negative net profit remains negative and is presented as a loss.
-- The Zod financial-statement schema checks the supplied income-statement and
-  balance-sheet arithmetic. Derived metrics retain their source filing IDs.
+- rupees × 1
+- lakhs × 100,000
+- crores × 10,000,000
 
-## Known synthetic data anomalies
+The chart formats revenue in crore and profit in lakh for readability. Missing
+amounts stay unavailable. Growth is calculated only for consecutive financial
+years with available values and a non-zero previous revenue. Profit-change
+percentages are shown only when the previous profit is positive. Losses remain
+negative.
 
-The manifest records the expected detection and handling for each case:
+The FY 2021-22 row marked “Revised” is used for comparison, while the earlier
+row remains available and the relationship is labeled provisional because the
+source does not explicitly identify what it supersedes.
 
-1. Duplicate FY 2021-22 AOC-4 identifier:
-   `filing-aoc4-2021-22-duplicate` and `filing-aoc4-2021-22`.
-2. Missing financial year on `filing-dir12-no-year`.
-3. Null revenue on the partial duplicate AOC-4; it is not treated as zero.
-4. Original and revised FY 2023-24 AOC-4 records; the revised filing is used
-   for annual comparison while both remain accessible.
-5. Invalid filing date `2024-13-32` on `filing-dir12-malformed-date`.
-6. FY 2023-24 net loss of INR 1,800,000 (₹18 lakh).
-7. An unusually large original FY 2023-24 revenue value, flagged for review;
-   the revised INR 58,000,000 value is used in the annual comparison.
-8. A company-name discrepancy in `filing-mgt7-2022-23`.
-9. Director resignation and subsequent appointment:
-   `filing-dir12-resignation` and `filing-dir12-successor`.
-10. Two PAS-3 share-capital allotments, increasing paid-up capital from INR
-    1,000,000 to INR 1,500,000 and then INR 3,500,000.
+## Known source-data issues and handling
 
-These are intentional synthetic examples. Unusual values and business events
-are not labeled as fraud or non-compliance.
+- **Mixed units:** source amounts and units remain intact; derived comparisons
+  use INR.
+- **Duplicate S1081:** two identical source occurrences are preserved and
+  visible, counted once, and grouped in the register. The `29/10/2019` date is
+  normalized for display only because its identical peer supplies
+  `2019-10-29`.
+- **Missing FY 2020-21 accounts:** shown as an unavailable gap, never as zero.
+- **FY 2021-22 revision:** S1171 is selected for comparison; S1166 and S1171
+  remain traceable.
+- **FY 2023-24 revenue:** the source says `8.91 lakhs`, which is used in the
+  primary comparison. A separate chart bar shows the alternative
+  `8.91 crores` interpretation as an unverified assumption; it does not replace
+  the reported figure.
+- **Loan chronology:** the repayment dated June 2019 precedes the registration
+  dated January 2020. Both rows are preserved and loan status is unconfirmed.
+- **Annual returns:** records are present for 2016-17, 2017-18, and 2022-23.
+  Other years are described as “not in this data,” not as unfiled.
+- **FY 2019-20 accounts date:** S1129 was filed on 12 January 2021. This is
+  flagged for review, not declared late; the actual AGM date and applicable
+  COVID-era extensions need verification.
+- **Company profile:** CIN, status, registered office, and industry are not
+  supplied, so the interface does not invent them.
 
-## Data-handling decisions
-
-- Raw records are preserved; validation and derived values do not overwrite
-  source data.
-- Duplicate filings remain in the register and download. A duplicate is not
-  counted as another annual comparison source.
-- Original and revised filings remain separate and traceable. The configured
-  active revision is selected for annual comparisons.
-- Missing financial values remain unavailable, never zero-filled.
-- Invalid dates are shown and flagged as supplied; no replacement date is
-  guessed.
-- Data-quality problems, unusual financial patterns, and informational
-  business events are presented as different categories.
-- The dataset and all records are synthetic, not actual MCA submissions.
+All review signals are deterministic and traceable to source rows. They are not
+claims of fraud or non-compliance.
 
 ## Local setup
 
-Use Node.js 22.18 or later with npm.
+Use Node.js 22.18 or later with npm:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Run the tests and create a production build:
+Run focused tests and create a production build:
 
 ```sh
 npm test
@@ -136,13 +120,9 @@ npm run build
 npm run preview
 ```
 
-Vite serves public JSON from the configured base path. For a non-root hosting
-path, set Vite's `base` option and keep the JSON fetch and download URLs aligned
-with that base.
+## Synthetic-data disclaimer
 
-## Disclaimer
-
-All company and filing information in this repository is fictional and
-synthetic, created solely for a software-engineering take-home project. It is
-not legal, financial, or regulatory advice and must not be interpreted as an
-actual company record or MCA filing.
+The bundled company, filings, and figures are fictional examples for a
+software-engineering assignment. Uploaded files are processed locally; their
+origin is not verified by this application. Nothing on this site is legal,
+financial, or regulatory advice.

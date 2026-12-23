@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node --experimental-strip-types --test tests/calculations.test.mjs tests/anomalyDetection.test.mjs tests/companyTimeline.test.mjs tests/datasetDownload.test.mjs"
+    "test": "node --experimental-strip-types --test tests/filings.test.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

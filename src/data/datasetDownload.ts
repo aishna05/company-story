@@ -1,6 +1,5 @@
-const publicBaseUrl = import.meta.env?.BASE_URL ?? "/";
+import type { RawFilingsDataset } from "../domain/filingsTypes";
 
-export const COMPANY_FILINGS_JSON_URL =
-  `${publicBaseUrl}data/company-filings.json`;
-export const COMPANY_FILINGS_JSON_FILENAME =
-  "aarohan-technologies-synthetic-company-filings.json";
+export function serializeOriginalFilings(dataset: RawFilingsDataset): string {
+  return JSON.stringify(dataset, null, 2);
+}
