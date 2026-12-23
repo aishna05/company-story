@@ -1,0 +1,113 @@
+{
+  "manifestMetadata": {
+    "datasetId": "filesure-aarohan-synthetic-v1",
+    "isSynthetic": true,
+    "description": "Test expectations for the deliberately planted data-quality cases and real business events in the synthetic dataset."
+  },
+  "anomalies": [
+    {
+      "anomalyId": "duplicate-aoc4-fy2021-22",
+      "affectedFilingId": "filing-aoc4-2021-22-duplicate",
+      "relatedFilingIds": ["filing-aoc4-2021-22"],
+      "anomalyType": "duplicate_filing",
+      "description": "The repeated AOC-4 row shares the original row's form, filing number, filing date, and financial year.",
+      "expectedDetection": "Group records by form, filing number, and financial year; report both filing IDs as a duplicate pair.",
+      "expectedHandling": "Retain both source records and display the duplicate warning. Do not count the repeated row as a second annual statement. Use filing-aoc4-2021-22 for the FY 2021-22 financial comparison.",
+      "severity": "error"
+    },
+    {
+      "anomalyId": "missing-financial-year-dir12",
+      "affectedFilingId": "filing-dir12-no-year",
+      "anomalyType": "missing_financial_year",
+      "description": "This DIR-12 record intentionally has no financialYear property, despite its valid filing date.",
+      "expectedDetection": "Detect that financialYear is absent; do not infer it from filingDate.",
+      "expectedHandling": "Preserve the year as unknown and make the omission visible in the filing register.",
+      "severity": "error"
+    },
+    {
+      "anomalyId": "missing-revenue-duplicate-aoc4",
+      "affectedFilingId": "filing-aoc4-2021-22-duplicate",
+      "relatedFilingIds": ["filing-aoc4-2021-22"],
+      "anomalyType": "missing_financial_value",
+      "description": "The duplicate row's revenueINR is null. It is unavailable, not zero.",
+      "expectedDetection": "Recognize null revenue as missing while still validating other supplied fields.",
+      "expectedHandling": "Keep null unchanged and exclude this partial row from revenue comparisons. Use the complete filing-aoc4-2021-22 source record for the annual revenue and net-profit comparison.",
+      "severity": "error"
+    },
+    {
+      "anomalyId": "original-and-revised-fy2023-24",
+      "affectedFilingId": "filing-aoc4-2023-24-revised",
+      "relatedFilingIds": ["filing-aoc4-2023-24-original"],
+      "anomalyType": "revised_filing",
+      "description": "The later revised AOC-4 supersedes the original FY 2023-24 AOC-4. The original reports ₹580,000,000 INR revenue, while the revised statement reports the intended ₹58,000,000 INR; both statements report -₹1,800,000 INR net profit.",
+      "expectedDetection": "Link the revised filing to the original using supersedesRecordId and keep both as separate filings.",
+      "expectedHandling": "Use filing-aoc4-2023-24-revised for the final FY 2023-24 financial comparison. Preserve and identify filing-aoc4-2023-24-original in the filing history.",
+      "severity": "review"
+    },
+    {
+      "anomalyId": "malformed-dir12-filing-date",
+      "affectedFilingId": "filing-dir12-malformed-date",
+      "anomalyType": "invalid_filing_date",
+      "description": "The supplied filingDate is 2024-13-32, which is not a valid calendar date.",
+      "expectedDetection": "Validate the calendar date rather than checking only that the value is a string.",
+      "expectedHandling": "Preserve and flag the original date string. Do not normalize it or guess a replacement date.",
+      "severity": "error"
+    },
+    {
+      "anomalyId": "negative-profit-fy2023-24",
+      "affectedFilingId": "filing-aoc4-2023-24-revised",
+      "relatedFilingIds": ["filing-aoc4-2023-24-original"],
+      "anomalyType": "negative_net_profit",
+      "description": "The intended FY 2023-24 net profit is -₹1,800,000 INR (-₹18 lakh) in both original and revised statements.",
+      "expectedDetection": "Represent the negative amount as a loss; do not classify a mathematically consistent negative result as a malformed value.",
+      "expectedHandling": "Retain the negative sign and use the revised filing for the year-level comparison.",
+      "severity": "review"
+    },
+    {
+      "anomalyId": "revenue-growth-fy2024-25",
+      "affectedFilingId": "filing-aoc4-2023-24-original",
+      "relatedFilingIds": [
+        "filing-aoc4-2022-23",
+        "filing-aoc4-2023-24-revised"
+      ],
+      "anomalyType": "unusually_large_revenue_increase",
+      "description": "The original FY 2023-24 AOC-4 reports ₹580,000,000 INR revenue, about 14.1 times FY 2022-23 revenue of ₹41,000,000 INR. The revised FY 2023-24 AOC-4 reports ₹58,000,000 INR.",
+      "expectedDetection": "Compare the original filing's revenue to the prior selected year and the superseding revision; flag the roughly 1,314.6% jump for review.",
+      "expectedHandling": "Keep the original filing and flag its outlier. For the final annual comparison, use filing-aoc4-2023-24-revised and retain links to both versions. Do not invent a cause for the original value.",
+      "severity": "review"
+    },
+    {
+      "anomalyId": "company-name-conflict-fy2022-23",
+      "affectedFilingId": "filing-mgt7-2022-23",
+      "relatedFilingIds": ["filing-aoc4-2022-23"],
+      "anomalyType": "conflicting_company_information",
+      "description": "The MGT-7 reports Aarohan Technology Private Limited, while the related AOC-4 and canonical company profile report Aarohan Technologies Private Limited.",
+      "expectedDetection": "Compare companyInformationAsFiled across the two records and against the canonical company name.",
+      "expectedHandling": "Keep both reported names unchanged, flag the mismatch, and retain both filing IDs as evidence. Do not silently overwrite either record.",
+      "severity": "review"
+    },
+    {
+      "anomalyId": "director-resignation-and-following-appointment",
+      "affectedFilingId": "filing-dir12-resignation",
+      "relatedFilingIds": ["filing-dir12-successor"],
+      "anomalyType": "director_change_business_event",
+      "description": "Rohan Deshmukh's resignation on 2023-07-14 is followed by Kavya Nair's appointment on 2023-09-01.",
+      "expectedDetection": "Identify the dated resignation and subsequent appointment as two related DIR-12 events.",
+      "expectedHandling": "Present both source-linked events in chronological order. Treat them as business events, not data errors, and do not infer a reason.",
+      "severity": "info"
+    },
+    {
+      "anomalyId": "share-capital-allotments",
+      "affectedFilingId": "filing-pas3-capital",
+      "relatedFilingIds": [
+        "filing-pas3-2021",
+        "filing-aoc4-2022-23"
+      ],
+      "anomalyType": "share_capital_change_business_event",
+      "description": "PAS-3 records show paid-up capital increasing from ₹1,000,000 INR to ₹1,500,000 INR and then to ₹3,500,000 INR. The FY 2022-23 AOC-4 reports the resulting ₹3,500,000 INR share capital.",
+      "expectedDetection": "Link both PAS-3 allotments chronologically and reconcile their resulting paid-up capital with the annual statement.",
+      "expectedHandling": "Show the allotments as business events and retain the underlying source records. Do not flag the expected capital increase as a data-quality error.",
+      "severity": "info"
+    }
+  ]
+}
