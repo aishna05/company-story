@@ -4,6 +4,8 @@ import type {
   CompanyStoryEvent,
   FilingRecord,
 } from "../domain/filingsTypes";
+import { useDrawnLine } from "../motion/useDrawnLine";
+import { useSeen } from "../motion/useSeen";
 
 interface FilingsTimelineProps {
   events: readonly CompanyStoryEvent[];
@@ -21,7 +23,79 @@ function displayDate(value: string): string {
   }).format(new Date(`${value}T00:00:00Z`));
 }
 
+function TimelineItem({
+  event,
+  recordsByIndex,
+}: {
+  event: CompanyStoryEvent;
+  recordsByIndex: ReadonlyMap<number, FilingRecord>;
+}) {
+  const { ref, seen } = useSeen<HTMLLIElement>();
+  const reportsLoss = event.sourceRowIndexes.some(
+    (index) => (recordsByIndex.get(index)?.profit ?? 0) < 0,
+  );
+  const tone =
+    event.sourceRowIndexes.length === 0
+      ? "gap"
+      : reportsLoss
+        ? "loss"
+        : undefined;
+
+  return (
+    <li
+      ref={ref}
+      data-seen={seen}
+      data-tone={tone}
+      className="timeline-item relative min-w-0 pb-7 pl-7 last:pb-0 sm:pl-9"
+    >
+      <span
+        aria-hidden="true"
+        className="timeline-dot absolute -left-[5px] top-1 size-2.5 rounded-full border border-gold bg-ivory"
+      />
+      <article className="timeline-body min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-forest/50">
+          {event.financialYear
+            ? `FY ${event.financialYear}`
+            : "Company event"}
+          {event.date && (
+            <>
+              {" · "}
+              <time dateTime={event.date}>
+                {displayDate(event.date)}
+              </time>
+            </>
+          )}
+        </p>
+        <h3 className="mt-1.5 text-base font-semibold leading-6 text-forest sm:text-lg">
+          {event.title}
+        </h3>
+        <p className="mt-2 max-w-3xl break-words text-sm leading-6 text-forest/70">
+          {event.description}
+        </p>
+
+        {event.sourceRowIndexes.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {event.sourceRowIndexes.map((rowIndex) => {
+              const record = recordsByIndex.get(rowIndex);
+              return (
+                <li
+                  key={`${event.id}-${rowIndex}`}
+                  className="rounded-full border border-forest/10 bg-white px-2.5 py-1 font-mono text-xs text-forest/70"
+                >
+                  {record?.id ?? record?.sourceKey ?? "Source row"}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </article>
+    </li>
+  );
+}
+
 export function FilingsTimeline({ events, filings }: FilingsTimelineProps) {
+  const { ref, seen } = useSeen<HTMLElement>();
+  const lineRef = useDrawnLine<HTMLOListElement>(events.length > 0);
   const [visibleCount, setVisibleCount] = useState(initialEventLimit);
   const recordsByIndex = new Map(
     filings.map((filing) => [filing.sourceIndex, filing]),
@@ -29,7 +103,12 @@ export function FilingsTimeline({ events, filings }: FilingsTimelineProps) {
   const visibleEvents = events.slice(0, visibleCount);
 
   return (
-    <section aria-labelledby="filings-story-title" className="mt-10 sm:mt-12">
+    <section
+      ref={ref}
+      data-seen={seen}
+      aria-labelledby="filings-story-title"
+      className="mt-10 sm:mt-12"
+    >
       <div className="max-w-2xl">
         <p className="eyebrow">The company story</p>
         <h2
@@ -55,56 +134,16 @@ export function FilingsTimeline({ events, filings }: FilingsTimelineProps) {
       ) : (
         <>
           <ol
+            ref={lineRef}
             aria-label="Company events in chronological order"
-            className="relative ml-3 mt-7 border-l border-forest/15 sm:mt-8"
+            className="timeline-line relative ml-3 mt-7 border-l border-forest/15 sm:mt-8"
           >
             {visibleEvents.map((event) => (
-              <li
+              <TimelineItem
                 key={event.id}
-                className="relative min-w-0 pb-7 pl-7 last:pb-0 sm:pl-9"
-              >
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-[5px] top-1 size-2.5 rounded-full border border-gold bg-ivory"
-                />
-                <article className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-[0.1em] text-forest/50">
-                    {event.financialYear
-                      ? `FY ${event.financialYear}`
-                      : "Company event"}
-                    {event.date && (
-                      <>
-                        {" · "}
-                        <time dateTime={event.date}>
-                          {displayDate(event.date)}
-                        </time>
-                      </>
-                    )}
-                  </p>
-                  <h3 className="mt-1.5 text-base font-semibold leading-6 text-forest sm:text-lg">
-                    {event.title}
-                  </h3>
-                  <p className="mt-2 max-w-3xl break-words text-sm leading-6 text-forest/70">
-                    {event.description}
-                  </p>
-
-                  {event.sourceRowIndexes.length > 0 && (
-                    <ul className="mt-3 flex flex-wrap gap-2">
-                      {event.sourceRowIndexes.map((rowIndex) => {
-                        const record = recordsByIndex.get(rowIndex);
-                        return (
-                          <li
-                            key={`${event.id}-${rowIndex}`}
-                            className="rounded-full border border-forest/10 bg-white px-2.5 py-1 font-mono text-xs text-forest/70"
-                          >
-                            {record?.id ?? record?.sourceKey ?? "Source row"}
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </article>
-              </li>
+                event={event}
+                recordsByIndex={recordsByIndex}
+              />
             ))}
           </ol>
           {visibleCount < events.length && (

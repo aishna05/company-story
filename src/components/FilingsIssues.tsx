@@ -5,6 +5,8 @@ import type {
   FilingsAnalysis,
   IssueClassification,
 } from "../domain/filingsTypes";
+import { CountUp } from "../motion/CountUp";
+import { useSeen } from "../motion/useSeen";
 
 interface FilingsIssuesProps {
   analysis: FilingsAnalysis;
@@ -40,6 +42,7 @@ function IssueCard({
   issue: DataQualityIssue;
   analysis: FilingsAnalysis;
 }) {
+  const { ref, seen } = useSeen<HTMLElement>();
   const [technicalOpen, setTechnicalOpen] = useState(false);
   const sourceRows = issue.affectedRowIndexes
     .map((index) => analysis.filings[index])
@@ -55,7 +58,11 @@ function IssueCard({
         : "border-forest/10 bg-forest/5 text-forest/70";
 
   return (
-    <article className="border-t border-forest/10 py-5 first:border-t-0 first:pt-0 last:pb-0">
+    <article
+      ref={ref}
+      data-seen={seen}
+      className="reveal-item border-t border-forest/10 py-5 first:border-t-0 first:pt-0 last:pb-0"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <span
           className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${severityClass}`}
@@ -169,6 +176,7 @@ function IssueCard({
 }
 
 export function FilingsIssues({ analysis }: FilingsIssuesProps) {
+  const { ref, seen } = useSeen<HTMLElement>();
   const visibleIssues = analysis.issues.slice(0, issueLimit);
   const counts = analysis.issues.reduce<Record<IssueClassification, number>>(
     (result, issue) => {
@@ -184,6 +192,8 @@ export function FilingsIssues({ analysis }: FilingsIssuesProps) {
 
   return (
     <section
+      ref={ref}
+      data-seen={seen}
       aria-labelledby="filings-issues-title"
       className="story-card mt-10 rounded-2xl border border-forest/10 bg-white p-5 shadow-[0_8px_28px_rgba(41,37,64,0.05)] sm:mt-12 sm:p-7"
     >
@@ -231,7 +241,7 @@ export function FilingsIssues({ analysis }: FilingsIssuesProps) {
                 {classificationLabels[classification]}
               </span>
               <strong className="font-semibold text-forest">
-                {counts[classification]}
+                <CountUp text={String(counts[classification])} />
               </strong>
             </p>
           ),

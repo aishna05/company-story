@@ -13,6 +13,7 @@ import { FilingsFinancialChart } from "./components/FilingsFinancialChart";
 import { FilingsIssues } from "./components/FilingsIssues";
 import { FilingsRegister } from "./components/FilingsRegister";
 import { FilingsTimeline } from "./components/FilingsTimeline";
+import { CountUp } from "./motion/CountUp";
 
 const bundledDatasetLabel = "bundled Tarangini synthetic dataset";
 
@@ -213,7 +214,7 @@ export default function App() {
                     Revenue
                   </dt>
                   <dd className="mt-2 font-sans text-3xl font-semibold tracking-tight text-forest sm:text-4xl">
-                    {compactRupees(latest?.revenueINR ?? null)}
+                    <CountUp text={compactRupees(latest?.revenueINR ?? null)} />
                   </dd>
                   <dd className="mt-2 text-xs leading-5 text-forest/45">
                     Normalized to INR
@@ -244,7 +245,7 @@ export default function App() {
                         : "text-forest"
                     }`}
                   >
-                    {compactRupees(latest?.profitINR ?? null)}
+                    <CountUp text={compactRupees(latest?.profitINR ?? null)} />
                   </dd>
                   <dd className="mt-2 text-xs leading-5 text-forest/45">
                     Normalized to INR
@@ -258,7 +259,9 @@ export default function App() {
                     Filing identifiers
                   </dt>
                   <dd className="mt-2 font-sans text-3xl font-semibold tracking-tight text-forest sm:text-4xl">
-                    {new Intl.NumberFormat("en-IN").format(distinctCount)}
+                    <CountUp
+                      text={new Intl.NumberFormat("en-IN").format(distinctCount)}
+                    />
                   </dd>
                   <dd className="mt-2 text-xs leading-5 text-forest/45">
                     Counted once · {analysis.filings.length} original rows

@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import type { FinancialYearSummary } from "../domain/filingsTypes";
+import { useSeen } from "../motion/useSeen";
 import { EmptyState } from "./EmptyState";
 
 interface FilingsFinancialChartProps {
@@ -26,6 +27,9 @@ function formatChartAmount(value: number, unit: "crore" | "lakh"): string {
 export function FilingsFinancialChart({
   summaries,
 }: FilingsFinancialChartProps) {
+  const { ref, seen } = useSeen<HTMLElement>();
+  const { ref: revenueRef, seen: revenueSeen } = useSeen<HTMLDivElement>();
+  const { ref: profitRef, seen: profitSeen } = useSeen<HTMLDivElement>();
   const revenueData = summaries.map((summary) => ({
     year: summary.financialYear,
     reported:
@@ -45,6 +49,8 @@ export function FilingsFinancialChart({
 
   return (
     <section
+      ref={ref}
+      data-seen={seen}
       aria-labelledby="filings-trends-title"
       className="story-card mt-10 rounded-2xl border border-forest/10 bg-white p-5 shadow-[0_8px_28px_rgba(41,37,64,0.05)] sm:mt-12 sm:p-7"
     >
@@ -81,7 +87,11 @@ export function FilingsFinancialChart({
               </p>
             </figcaption>
             {hasRevenue ? (
-              <div className="mt-4 h-64 min-w-0 sm:h-72">
+              <div
+                ref={revenueRef}
+                data-bars-seen={revenueSeen}
+                className="growing-bars mt-4 h-64 min-w-0 sm:h-72"
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={revenueData}
@@ -140,6 +150,7 @@ export function FilingsFinancialChart({
                       />
                     )}
                     <Bar
+                      className="bar-series"
                       dataKey="reported"
                       name="As reported"
                       fill="#7050a1"
@@ -149,6 +160,7 @@ export function FilingsFinancialChart({
                     />
                     {hasAssumption && (
                       <Bar
+                        className="bar-series bar-series-assumption"
                         dataKey="assumption"
                         name="Unverified assumption"
                         fill="#c080ce"
@@ -179,7 +191,11 @@ export function FilingsFinancialChart({
               </p>
             </figcaption>
             {hasProfit ? (
-              <div className="mt-4 h-64 min-w-0 sm:h-72">
+              <div
+                ref={profitRef}
+                data-bars-seen={profitSeen}
+                className="growing-bars mt-4 h-64 min-w-0 sm:h-72"
+              >
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={profitData}
@@ -228,6 +244,7 @@ export function FilingsFinancialChart({
                       }}
                     />
                     <Bar
+                      className="bar-series"
                       dataKey="value"
                       name="Net profit / loss"
                       fill="#9b5bad"
@@ -238,6 +255,11 @@ export function FilingsFinancialChart({
                       {profitData.map((point) => (
                         <Cell
                           key={point.year}
+                          className={
+                            point.value !== null && point.value < 0
+                              ? "bar-loss"
+                              : undefined
+                          }
                           fill={
                             point.value !== null && point.value < 0
                               ? "#a05c4b"

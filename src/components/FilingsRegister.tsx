@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { FilingRecord } from "../domain/filingsTypes";
+import { useSeen } from "../motion/useSeen";
 import { EmptyState } from "./EmptyState";
 
 interface FilingsRegisterProps {
@@ -99,6 +100,7 @@ function RawOccurrences({ group }: { group: FilingGroup }) {
 }
 
 export function FilingsRegister({ filings }: FilingsRegisterProps) {
+  const { ref, seen } = useSeen<HTMLElement>();
   const [query, setQuery] = useState("");
   const [selectedYear, setSelectedYear] = useState("all");
   const [selectedForm, setSelectedForm] = useState("all");
@@ -141,6 +143,8 @@ export function FilingsRegister({ filings }: FilingsRegisterProps) {
 
   return (
     <section
+      ref={ref}
+      data-seen={seen}
       aria-labelledby="filings-register-title"
       className="story-card mt-10 rounded-2xl border border-forest/10 bg-white p-5 shadow-[0_8px_28px_rgba(41,37,64,0.05)] sm:mt-12 sm:p-7"
     >
