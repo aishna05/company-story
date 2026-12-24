@@ -56,6 +56,40 @@ validation or analysis.
 4. React components render the analysis and expose the underlying source
    records. Upload and download run locally in the browser.
 
+## Workflow
+
+The same browser-side flow is used for the bundled example and a user's JSON
+file. Uploads are checked before analysis; a failed load or an empty dataset
+has its own visible state instead of looking like a successful company story.
+
+```mermaid
+flowchart TD
+    A[Bundled filings JSON] --> C
+    B[User selects JSON file] --> D{File readable and within 10 MiB?}
+    D -- No --> E[Show upload error]
+    D -- Yes --> F[Parse JSON and validate filings array]
+    F -- Invalid --> E
+    F -- Valid --> C[Validate dataset envelope]
+    C --> G[Analyze source rows in browser]
+    G --> H[Keep original rows and values]
+    G --> I[Normalize supported money units to INR]
+    G --> J[Build yearly summaries, timeline, and review findings]
+    H --> K[Render company story]
+    I --> K
+    J --> K
+    K --> L[Overview, chart, year-by-year story, data notes, filing register]
+    K --> M[Download original active dataset]
+    G --> N{Any filing rows?}
+    N -- No --> O[Show empty-data state and coverage notes]
+```
+
+The diagram distinguishes the source from its interpretation. The analyzer
+derives summaries and review signals without silently changing the original
+values. Supported units are converted for comparison, while missing amounts
+stay unavailable and uncertain interpretations are presented as review items.
+The register and JSON download keep the source records available for checking.
+Nothing is sent to a backend.
+
 ## Financial calculation methodology
 
 The original JSON keeps the source value and its unit (`rupees`, `lakhs`, or
