@@ -7,7 +7,7 @@ actual MCA submission or a verified company profile.
 
 ## Deployment
 
-**Deployment URL:** Pending manual Vercel deployment.
+**Deployment URL:** https://company-story.vercel.app/
 
 This is a static Vite application. It needs no backend, authentication, secrets,
 or environment variables. Deploy the public GitHub repository with Vercel's
